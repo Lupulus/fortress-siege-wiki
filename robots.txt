@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lupulus.github.io/fortress-siege-wiki/sitemap.xml

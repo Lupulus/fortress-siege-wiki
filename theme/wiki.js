@@ -1,0 +1,106 @@
+{
+const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
+const plat = s => s.toLowerCase().replace(/œ/g, 'oe').replace(/’/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const racine = document.documentElement;
+
+// Jour ou lune sanguine
+const lune = $('#lune');
+const dis = () => { const n = racine.classList.contains('nuit'); $('span', lune).textContent = n ? lune.dataset.jour : lune.dataset.nuit; };
+lune.onclick = () => { const n = racine.classList.toggle('nuit'); try { localStorage.fsNuit = n ? '1' : '0'; } catch (e) {} dis(); };
+dis();
+
+// Menu sur petit écran
+const nav = $('#nav'), menu = $('#menu');
+const ouvre = o => { nav.classList.toggle('ouvert', o); menu.setAttribute('aria-expanded', o); };
+menu.onclick = () => ouvre(!nav.classList.contains('ouvert'));
+document.addEventListener('click', e => { if (!nav.contains(e.target) && !menu.contains(e.target)) ouvre(false); });
+const ici = $('[aria-current]', nav);
+if (ici) nav.scrollTop = ici.offsetTop - nav.clientHeight / 2;
+
+// Recherche
+const q = $('#q'), res = $('#res');
+const INDEX = (window.INDEX || []).map(([u, p, s, x]) => ({u, p, s, x, pp: plat(p), ps: plat(s), px: plat(x)}));
+const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let vise = -1;
+const cherche = () => {
+  const M = plat(q.value).split(/\s+/).filter(m => m.length > 1);
+  vise = -1;
+  if (!M.length) { res.hidden = true; return; }
+  const R = [];
+  for (const e of INDEX) {
+    let n = 0;
+    for (const m of M) {
+      const k = (e.ps.startsWith(m) ? 14 : e.ps.includes(m) ? 9 : 0) + (e.pp.includes(m) ? 6 : 0) + (e.px.includes(m) ? 2 : 0);
+      if (!k) { n = 0; break; }
+      n += k;
+    }
+    if (n) R.push([n, e]);
+  }
+  R.sort((a, b) => b[0] - a[0]);
+  res.innerHTML = R.slice(0, 10).map(([, e]) => {
+    let i = Math.max(0, Math.min(...M.map(m => { const k = e.px.indexOf(m); return k < 0 ? 1e9 : k; })) - 40);
+    if (i > e.x.length) i = 0;
+    if (i) i = e.x.indexOf(' ', i) + 1;
+    let x = esc((i ? '… ' : '') + e.x.slice(i, i + 130) + (e.x.length > i + 130 ? ' …' : ''));
+    return `<a href="${esc(e.u)}"><b>${esc(e.s || e.p)}</b>${e.s ? ' · ' + esc(e.p) : ''}${e.x ? `<small>${x}</small>` : ''}</a>`;
+  }).join('') || '<p></p>';
+  if (!R.length) res.firstChild.textContent = document.documentElement.lang === 'fr' ? 'Aucun résultat' : 'No results';
+  res.hidden = false;
+  res.scrollTop = 0;
+};
+q.oninput = cherche;
+q.onfocus = cherche;
+q.onkeydown = e => {
+  const A = $$('a', res);
+  if (e.key === 'Escape') { res.hidden = true; q.blur(); }
+  if (e.key === 'Enter' && A.length && !res.hidden) A[Math.max(0, vise)].click();
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' || !A.length) return;
+  e.preventDefault();
+  vise = (vise + (e.key === 'ArrowDown' ? 1 : A.length - 1) + (vise < 0 && e.key === 'ArrowUp' ? 1 : 0)) % A.length;
+  A.forEach((a, i) => a.classList.toggle('vise', i === vise));
+  A[vise].scrollIntoView({block: 'nearest'});
+};
+document.addEventListener('click', e => { if (!e.target.closest('.cherche') || e.target.closest('#res a')) res.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); q.focus(); } });
+
+// Sommaire : section en cours
+const T = new Map($$('.toc a').map(a => [decodeURIComponent(a.hash.slice(1)), a]));
+if (T.size) {
+  const H = $$('article h2[id], article h3[id]');
+  const suis = () => {
+    let c = H[0];
+    for (const h of H) if (h.getBoundingClientRect().top < 130) c = h;
+    T.forEach((a, k) => a.classList.toggle('ici', c && k === c.id));
+  };
+  addEventListener('scroll', suis, {passive: true});
+  suis();
+}
+
+// Filtre des recettes
+const f = $('#filtre');
+if (f) f.oninput = () => {
+  const M = plat(f.value).split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const r of $$('.recette')) { r.hidden = !M.every(m => r.dataset.mots.includes(m)); r.style.display = r.hidden ? 'none' : ''; n += !r.hidden; }
+  for (const l of $$('.lot')) l.hidden = !$$('.recette', l).some(r => !r.hidden);
+  $('#nb').textContent = $('#nb').textContent.replace(/^\d+/, n);
+  $('#aucune').hidden = n > 0;
+};
+
+// Calculateur de menace : mêmes règles que ThreatCalculator et WavePlanner dans le mod
+const c = $('#calcul');
+if (c) {
+  const r = JSON.parse(c.dataset.r), C = JSON.parse(c.dataset.c), v = k => Math.max(0, +$('#c-' + k).value || 0);
+  const calcule = () => {
+    const jour = v('jour'), lunesServeur = Math.floor(jour / 7), D = Math.max(1, v('def'));
+    const m = Math.min(r.max, (r.base + v('lunes') * r.lune + lunesServeur * r.serveur + jour * r.jour + v('heures') * 3 * r.joueur + v('age') * r.age) * +$('#c-diff').value);
+    $('#o-menace').textContent = Math.round(m);
+    $('#o-vagues').textContent = Math.max(1, Math.min(r.maxVagues, r.vagues + Math.floor(m / r.parVague)));
+    $('#o-mobs').textContent = Math.max(1, Math.min(r.maxMobs, Math.round((r.mobs + m * r.parMenace) * (1 + r.bonus * (D - 1)))));
+    $('#o-jauge').style.width = 100 * m / r.max + '%';
+    $('#o-liste').textContent = C.filter(x => x[1] <= m).map(x => x[0].toLowerCase()).join(', ');
+  };
+  c.oninput = calcule;
+  calcule();
+}
+}
