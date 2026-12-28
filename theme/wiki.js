@@ -87,6 +87,56 @@ if (f) f.oninput = () => {
   $('#aucune').hidden = n > 0;
 };
 
+// Château interactif : chaque zone ouvre une photo de près
+for (const x of $$('.explorer')) {
+  const scene = $('.scene', x), vue = $('img', scene), A = $$('li a', scene), P = $$('polygon', scene);
+  let cours = -1, pres, fiche;
+  const eclaire = (n, oui) => { P[n].classList.toggle('vise', oui); A[n].classList.toggle('vise', oui); };
+  const ferme = () => {
+    if (cours < 0) return;
+    pres.remove(); fiche.remove(); x.classList.remove('zoom');
+    A[cours].classList.remove('ici'); A[cours].focus({preventScroll: true});
+    cours = -1;
+  };
+  const montre = n => {
+    const a = A[n], li = a.parentNode, neuf = cours < 0;
+    if (!neuf) { pres.remove(); fiche.remove(); A[cours].classList.remove('ici'); }
+    cours = n;
+    a.classList.add('ici');
+    vue.style.transformOrigin = li.style.getPropertyValue('--x') + ' ' + li.style.getPropertyValue('--y');
+    x.classList.add('zoom');
+    pres = document.createElement('div');
+    pres.className = 'pres';
+    pres.innerHTML = `<img src="${a.dataset.vue}" alt="">`;
+    pres.firstChild.alt = $('b', a).textContent;
+    scene.append(pres);
+    fiche = document.createElement('div');
+    fiche.className = 'fiche';
+    fiche.innerHTML = '<h3></h3><p><span></span> <a></a></p><div><button class="bouton">‹</button><button class="bouton"></button><button class="bouton">›</button></div>';
+    $('h3', fiche).textContent = $('b', a).textContent;
+    $('p span', fiche).textContent = $('span', a).textContent;
+    const l = $('p a', fiche), [av, re, ap] = $$('button', fiche);
+    l.href = a.getAttribute('href');
+    l.textContent = x.dataset.lire.replace('%s', a.dataset.page);
+    av.setAttribute('aria-label', x.dataset.avant); ap.setAttribute('aria-label', x.dataset.apres);
+    re.textContent = x.dataset.retour;
+    av.onclick = () => montre((n + A.length - 1) % A.length);
+    ap.onclick = () => montre((n + 1) % A.length);
+    re.onclick = ferme;
+    x.append(fiche);
+    if (scene.getBoundingClientRect().top < 60) scene.scrollIntoView({block: 'start'});
+    re.focus({preventScroll: true});
+  };
+  x.style.setProperty('--r', vue.getAttribute('width') + '/' + vue.getAttribute('height'));
+  A.forEach((a, n) => {
+    a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); montre(n); };
+    for (const t of [a, P[n]]) { t.onmouseenter = () => eclaire(n, true); t.onmouseleave = () => eclaire(n, false); }
+    a.onfocus = () => eclaire(n, true); a.onblur = () => eclaire(n, false);
+    P[n].onclick = () => montre(n);
+  });
+  x.addEventListener('keydown', e => { if (e.key === 'Escape') ferme(); });
+}
+
 // Calculateur de menace : mêmes règles que ThreatCalculator et WavePlanner dans le mod
 const c = $('#calcul');
 if (c) {
