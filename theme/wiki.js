@@ -137,6 +137,57 @@ for (const x of $$('.explorer')) {
   x.addEventListener('keydown', e => { if (e.key === 'Escape') ferme(); });
 }
 
+// Interface à parcourir : un écran à la fois, chaque zone s'explique au survol ou au clic
+for (const x of $$('.ecrans')) {
+  const E = $$('.ecran', x), barre = document.createElement('div');
+  barre.className = 'menu-ecrans';
+  const B = E.map(e => {
+    const b = document.createElement('button');
+    b.className = 'bouton';
+    b.textContent = $('h3', e).textContent;
+    b.onclick = () => montre(e, true);
+    barre.append(b);
+    return b;
+  });
+  const montre = (e, note) => {
+    E.forEach((o, n) => { o.hidden = o !== e; B[n].setAttribute('aria-pressed', o === e); });
+    $('img', e).loading = 'eager';
+    if (note) history.replaceState(null, '', '#' + e.id);
+  };
+  E.forEach(e => {
+    const Z = $$('.cadre i', e), L = $$('ol li', e), cadre = $('.cadre', e), dit = document.createElement('div');
+    let fixe = -1;
+    dit.className = 'dit-zone';
+    dit.innerHTML = '<button class="bouton">‹</button><p></p><button class="bouton">›</button>';
+    const [av, ap] = $$('button', dit), p = $('p', dit);
+    av.setAttribute('aria-label', x.dataset.avant); ap.setAttribute('aria-label', x.dataset.apres);
+    const vise = n => {
+      Z.forEach((z, i) => z.classList.toggle('vise', i === n));
+      L.forEach((l, i) => l.classList.toggle('vise', i === n));
+      cadre.classList.toggle('sombre', n >= 0);
+      p.innerHTML = n < 0 ? '' : '<em>' + (n + 1) + '</em> ' + L[n].innerHTML;
+      if (n < 0) p.textContent = x.dataset.aide;
+    };
+    const choisis = n => vise(fixe = n);
+    av.onclick = () => choisis(fixe < 0 ? Z.length - 1 : (fixe + Z.length - 1) % Z.length);
+    ap.onclick = () => choisis((fixe + 1) % Z.length);
+    [...Z, ...L].forEach((z, i) => {
+      const n = i % Z.length;
+      z.onmouseenter = () => vise(n);
+      z.onmouseleave = () => vise(fixe);
+      z.onclick = ev => { if (z.dataset.vers) montre(E.find(o => o.id === z.dataset.vers), true); else if (!ev.target.closest('a')) choisis(fixe === n && i < Z.length ? -1 : n); };
+    });
+    $$('.vers', e).forEach(a => a.onclick = ev => { ev.preventDefault(); montre(E.find(o => '#' + o.id === a.getAttribute('href')), true); });
+    cadre.after(dit);
+    vise(-1);
+  });
+  x.prepend(barre);
+  x.classList.add('vif');
+  const suis = () => { const e = E.find(o => '#' + o.id === location.hash); if (e) { montre(e); x.scrollIntoView(); } return e; };
+  addEventListener('hashchange', suis);
+  if (!suis()) montre(E[0]);
+}
+
 // Calculateur de menace : mêmes règles que ThreatCalculator et WavePlanner dans le mod
 const c = $('#calcul');
 if (c) {

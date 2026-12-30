@@ -100,6 +100,22 @@ kbd{display:inline-block;font-size:13px;line-height:1.3;padding:2px 8px;margin:0
 .fiche h3{margin:0;color:var(--or);font-size:24px}.fiche p{margin:0;max-width:62ch}
 .fiche a{color:var(--or)}
 .fiche div{display:flex;gap:8px;grid-row:1/3;grid-column:2}
+
+/* Interface à parcourir */
+.ecrans{margin:18px 0 34px;padding:20px 22px 6px;background:#1a0d1c;color:var(--os)}
+.ecrans .ecran{scroll-margin-top:76px}.ecran>h3{color:var(--or);margin:6px 0;font-size:24px}.ecran>p{max-width:72ch}
+.ecrans a:not(.vers){color:var(--or)}
+.menu-ecrans{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}.menu-ecrans .bouton{font-size:12px;padding:5px 9px}.menu-ecrans .bouton[aria-pressed=true]{background:#d8951c;color:#241206;box-shadow:inset 3px 3px #ffd563,inset -3px -3px #925b0a}
+.cadre{position:relative;overflow:hidden;border:3px solid #000}.cadre img{display:block;width:100%}
+.cadre i{position:absolute;border:2px solid #f2b63266;cursor:pointer;font-style:normal}
+.cadre i b{position:absolute;left:-9px;top:-12px;z-index:1;min-width:20px;padding:0 4px;background:#000c;color:var(--or);font:14px/20px Fortress,monospace;text-align:center;pointer-events:none}
+.cadre i.vise{border-color:var(--or);box-shadow:0 0 0 2000px #0009;z-index:1}.cadre i.vise b{background:var(--or);color:#241206}
+.sombre i:not(.vise){border-color:transparent}.sombre i:not(.vise) b{opacity:0}
+.vers{position:absolute;z-index:2}.vers:hover{background:#f2b63240;outline:2px solid var(--or)}
+.dit-zone{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;min-height:92px;padding:10px 0}
+.dit-zone p{margin:0;font-size:17px;line-height:1.45}.dit-zone p>b,.ecran li>b{font-weight:400;color:var(--or)}.dit-zone em{display:inline-block;font:15px/22px Fortress,monospace;min-width:24px;margin-right:6px;background:var(--or);color:#241206;text-align:center}
+.ecran ol{columns:2;column-gap:34px;padding-left:30px;font-size:16px;line-height:1.45}.ecran li{break-inside:avoid;margin:0 0 9px;padding-left:4px}.ecran li::marker{color:var(--or)}
+.vif .ecran li{cursor:pointer}.vif .ecran li.vise{background:#ffffff1a}.ecran:not(:last-child){padding-bottom:20px}.vif .ecran{padding-bottom:0}
 @media(prefers-reduced-motion:reduce){.scene>img,.scene polygon{transition:none}.pres{animation:none}}
 
 /* Étapes */
@@ -183,6 +199,7 @@ main{padding:0}.feuille,.bandeau,.heros{border-left:0;border-right:0}
 .chapitres,.cote,.suite{grid-template-columns:minmax(0,1fr)}.suiv{grid-column:1}
 .explorer{margin-inline:-18px}.scene ul{display:grid;grid-template-columns:1fr 1fr}.scene li{position:static}.scene li::before{display:none}.scene li a{position:static;display:block;border:0;border-top:1px solid #4b2a44;font-size:15px;padding:12px 18px;white-space:normal;height:100%}
 .scene svg{height:auto;aspect-ratio:var(--r)}.pres{bottom:auto;aspect-ratio:var(--r)}.zoom .scene ul{visibility:visible;position:relative;z-index:1;background:#1a0d1c}.scene li a.ici{color:var(--or)}
+.ecrans{margin-inline:-18px;padding:14px 18px 2px}.ecran ol{columns:1}.cadre{margin-inline:-18px;border-inline:0}.cadre i b{min-width:0;padding:0 3px;font-size:11px;line-height:14px}.menu-ecrans .bouton{font-size:13px;padding-inline:9px}
 .fiche{display:block;padding:14px 18px 18px}.fiche h3{font-size:21px}.fiche div{margin-top:14px}
 h2{font-size:23px}h3{font-size:18px}.obj{white-space:normal}
 .recettes{grid-template-columns:repeat(auto-fill,minmax(min(100%,244px),1fr))}
